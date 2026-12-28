@@ -58,7 +58,7 @@ CRC32 detects copy mistakes, not tampering. Exchange codes over a chat you trust
 |---|---|---|---|---|
 | Voice and video | Expected | Expected | Chrome tested (automated) | Expected |
 | Share your screen | No | No | Yes | Expected on desktop |
-| Choose speaker | Depends on version, often no | Usually no | Yes | Varies |
+| Speaker button: choose output | iOS 26+ (workaround); older: Control Center only | Loudspeaker / earpiece / Bluetooth | Yes | Firefox varies; Safari depends on version |
 | Camera switching | Front/back | Front/back | Between cameras | Between cameras |
 | Install | Share → Add to Home Screen | Yes | Yes | Varies |
 
@@ -104,6 +104,7 @@ Not covered by automation. After deploying, check:
 ```
 src/lib/signaling.ts   code format, validation, SDP rebuild
 src/lib/call.ts        WebRTC session, media, quality, reconnection
+src/lib/routes.ts      speaker / earpiece / Bluetooth choices
 src/lib/store.ts       local settings and history
 src/lib/features.ts    feature detection
 src/ui/                screens and styles

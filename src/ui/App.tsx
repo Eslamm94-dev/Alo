@@ -3,6 +3,7 @@ import { CallSession } from '../lib/call';
 import { decodeSignal } from '../lib/signaling';
 import { clearHistory, loadHistory, loadSettings, saveName, saveSettings, sessionIdentity, Settings } from '../lib/store';
 import { features, isIOS } from '../lib/features';
+import { useSound } from './useSound';
 import { cleanName } from '../lib/signaling';
 import { Icon } from './icons';
 import { appUrl, CodeIn, CodeOut, copyText, Header, Steps } from './common';
@@ -43,15 +44,15 @@ export default function App() {
   // ── audio playback ──
   const audio = useRef<HTMLAudioElement>(null);
   const [blocked, setBlocked] = useState(false);
-  const [outputs, setOutputs] = useState<MediaDeviceInfo[]>([]);
-  const [outputId, setOutputId] = useState('default');
-  const remoteAudioIds = call.remoteAudio.getTracks().map((t) => t.id).join();
   const playAudio = useCallback(() => {
     audio.current
       ?.play()
       .then(() => setBlocked(false))
       .catch((e) => e.name === 'NotAllowedError' && setBlocked(true));
   }, []);
+  const inCall = state.phase === 'connected' || state.phase === 'reconnecting';
+  const sound = useSound(call, audio, inCall);
+  const { playable, trackIds: remoteAudioIds } = sound;
   useEffect(() => {
     const el = audio.current!;
     if (!remoteAudioIds) {
@@ -59,21 +60,9 @@ export default function App() {
       setBlocked(false);
       return;
     }
-    el.srcObject = new MediaStream(call.remoteAudio.getTracks());
+    el.srcObject = playable();
     playAudio();
-  }, [remoteAudioIds, call, playAudio]);
-  useEffect(() => {
-    if (state.phase !== 'connected' || !features.audioOutput) return;
-    navigator.mediaDevices?.enumerateDevices().then((d) => setOutputs(d.filter((x) => x.kind === 'audiooutput' && x.deviceId)));
-  }, [state.phase]);
-  const chooseOutput = async (id: string) => {
-    try {
-      await (audio.current as any).setSinkId(id === 'default' ? '' : id);
-      setOutputId(id);
-    } catch {
-      /* the device disappeared */
-    }
-  };
+  }, [remoteAudioIds, playable, playAudio]);
 
   // ── links: #c=<code> and #invite=<name> ──
   useEffect(() => {
@@ -166,7 +155,6 @@ export default function App() {
     saveName(identity.id, name);
   };
 
-  const inCall = state.phase === 'connected' || state.phase === 'reconnecting';
   const stunNote = state.code && (
     <p className="fine">
       {state.candidateTypes.includes('srflx')
@@ -188,7 +176,7 @@ export default function App() {
       );
     }
     if (inCall) {
-      return <CallScreen call={call} state={state} settings={settings} onSettings={updateSettings} outputs={outputs} outputId={outputId} onOutput={chooseOutput} />;
+      return <CallScreen call={call} state={state} settings={settings} onSettings={updateSettings} sound={sound} />;
     }
     if (state.phase === 'ended') {
       const failed = !state.connectedAt && state.endReason.startsWith('A direct');

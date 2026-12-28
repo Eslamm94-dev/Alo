@@ -381,6 +381,38 @@ export class CallSession {
     this.sendState();
   }
 
+  /** Swaps the microphone, keeping mute state. On Android this also moves the call audio. */
+  async useMicrophone(deviceId: string): Promise<void> {
+    if (!this.active) return;
+    const gen = this.generation;
+    const open = (id?: string) =>
+      navigator.mediaDevices.getUserMedia({
+        audio: { ...(id ? { deviceId: { exact: id } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+      });
+    const previous = this.mic?.getSettings().deviceId;
+    // Android only moves the audio route once the old input has been released.
+    if (this.mic) {
+      this.mic.onended = null;
+      this.mic.stop();
+    }
+    let failure: unknown;
+    const stream = await open(deviceId).catch((e) => {
+      failure = e;
+      return open(previous).catch(() => null);
+    });
+    if (gen !== this.generation) return void stream?.getTracks().forEach((t) => t.stop());
+    this.mic = stream?.getAudioTracks()[0] ?? null;
+    if (this.mic) {
+      this.mic.enabled = !this.state.muted;
+      this.mic.onended = () => this.set({ hasMic: false, muted: true, notice: 'The microphone stopped. Tap the mic button to restart it.' });
+    }
+    await this.sender('audio')?.replaceTrack(this.mic);
+    this.set({ hasMic: !!this.mic });
+    await this.applyQuality();
+    this.sendState();
+    if (failure) throw failure;
+  }
+
   private async openCamera(facing: 'user' | 'environment', deviceId?: string) {
     const q = effectiveQuality(this.getSettings());
     const stream = await navigator.mediaDevices.getUserMedia({

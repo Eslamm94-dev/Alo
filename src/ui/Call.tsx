@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { CallSession, CallState } from '../lib/call';
 import { Settings } from '../lib/store';
-import { features } from '../lib/features';
+import { features, isIOS, isMobile } from '../lib/features';
+import type { Sound } from './useSound';
 import { Icon, IconName } from './icons';
 import { Modal } from './common';
 import { QualityFields } from './SettingsPanel';
@@ -41,11 +42,9 @@ export function CallScreen(props: {
   state: CallState;
   settings: Settings;
   onSettings: (p: Partial<Settings>) => void;
-  outputs: MediaDeviceInfo[];
-  outputId: string;
-  onOutput: (id: string) => void;
+  sound: Sound;
 }) {
-  const { call, state: s, settings } = props;
+  const { call, state: s, settings, sound } = props;
   const [now, setNow] = useState(Date.now());
   const [panel, setPanel] = useState<'' | 'quality' | 'speaker'>('');
   useEffect(() => {
@@ -104,7 +103,7 @@ export function CallScreen(props: {
         ) : (
           <Control icon="screen" label="No sharing" disabled onClick={() => {}} />
         )}
-        {features.audioOutput && props.outputs.length > 1 && <Control icon="speaker" label="Speaker" onClick={() => setPanel('speaker')} />}
+        <Control icon="speaker" label="Speaker" onClick={() => { void sound.refresh(); setPanel('speaker'); }} />
         <Control icon="sliders" label="Quality" onClick={() => setPanel('quality')} />
         <Control icon="end" label="End" danger onClick={() => call.hangUp()} />
       </nav>
@@ -116,12 +115,22 @@ export function CallScreen(props: {
         </Modal>
       )}
       {panel === 'speaker' && (
-        <Modal title="Speaker" onClose={() => setPanel('')}>
-          {props.outputs.map((d, i) => (
-            <button key={d.deviceId} className={`btn wide${props.outputId === d.deviceId ? ' primary' : ''}`} onClick={() => props.onOutput(d.deviceId)}>
-              {d.label || `Speaker ${i + 1}`}
+        <Modal title="Sound output" onClose={() => setPanel('')}>
+          {sound.routes.map((r) => (
+            <button key={r.id} className={`btn wide${sound.selected === r.id ? ' primary' : ''}`} aria-pressed={sound.selected === r.id} onClick={() => sound.choose(r)}>
+              {r.label}
             </button>
           ))}
+          {sound.error && <p className="error" role="alert">{sound.error}</p>}
+          <p className="muted">
+            {sound.routes.length
+              ? 'Connect Bluetooth in your device settings first, then pick it here if it is listed.'
+              : isIOS
+                ? 'This iPhone version does not let websites switch speakers. For Bluetooth, open Control Center, touch and hold the audio card, then choose your device. Updating to iOS 26 or later may add the choice here.'
+                : isMobile
+                  ? 'This browser does not let websites switch speakers. Connect Bluetooth or headphones in your phone settings and the call should follow.'
+                  : 'This browser does not let websites switch speakers. Choose the output in your computer’s sound settings.'}
+          </p>
         </Modal>
       )}
     </main>

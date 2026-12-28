@@ -102,6 +102,30 @@ try {
   await guest.getByText(/is muted/).waitFor({ state: 'detached' });
   step('mute and unmute');
 
+  // Android-style devices: the speaker choice swaps the microphone and keeps mute.
+  await host.evaluate(() => {
+    const md = navigator.mediaDevices;
+    const list = md.enumerateDevices.bind(md);
+    const gum = md.getUserMedia.bind(md);
+    window.__asked = [];
+    md.enumerateDevices = async () => [...(await list()),
+      ...['Speakerphone', 'Headset earpiece', 'Bluetooth headset'].map((label) => ({ kind: 'audioinput', label, deviceId: label }))];
+    md.getUserMedia = (c) => {
+      if (c.audio?.deviceId) { window.__asked.push(c.audio.deviceId.exact); delete c.audio.deviceId; }
+      return gum(c);
+    };
+  });
+  await button(host, 'Mute').click();
+  await button(host, 'Speaker').click();
+  await button(host, 'Loudspeaker').click();
+  await host.waitForFunction(() => document.querySelector('.modal [aria-pressed="true"]')?.textContent === 'Loudspeaker');
+  await shot(host, '10-sound');
+  await button(host, 'Done').click();
+  assert.deepEqual(await host.evaluate(() => window.__asked), ['Speakerphone']);
+  await button(host, 'Unmute').click();
+  assert.ok(await flowing(guest, 'audio'), 'audio continues after switching');
+  step('speaker choice switches the device, keeps mute and audio');
+
   await button(host, 'Camera').click();
   await button(guest, 'Camera').click();
   assert.ok(await flowing(guest, 'video'), 'guest receives video');
