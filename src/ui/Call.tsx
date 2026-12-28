@@ -54,6 +54,36 @@ export function CallScreen(props: {
 
   const peer = s.peerName || 'Guest';
   const remoteVisible = (s.peer.video || s.peer.screen) && call.remoteVideo.getTracks().length > 0;
+
+  // Full screen is a CSS layout so it also works on iPhone; browser full screen is added where supported.
+  const [full, setFull] = useState(false);
+  const lastTap = useRef(0);
+  const toggleFull = (on: boolean) => {
+    setFull(on);
+    if (on) document.documentElement.requestFullscreen?.().catch(() => {});
+    else if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  };
+  const onTap = () => {
+    const t = Date.now();
+    if (t - lastTap.current < 350) {
+      lastTap.current = 0;
+      toggleFull(!full);
+    } else lastTap.current = t;
+  };
+  useEffect(() => {
+    if (!remoteVisible && full) toggleFull(false);
+  }, [remoteVisible, full]);
+  useEffect(() => {
+    const sync = () => !document.fullscreenElement && setFull(false);
+    const key = (e: KeyboardEvent) => e.key === 'Escape' && setFull(false);
+    document.addEventListener('fullscreenchange', sync);
+    window.addEventListener('keydown', key);
+    return () => {
+      document.removeEventListener('fullscreenchange', sync);
+      window.removeEventListener('keydown', key);
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+  }, []);
   const showVideo = remoteVisible || s.videoOn || s.sharing;
   const status =
     s.phase === 'reconnecting' ? (s.online ? 'Reconnecting…' : 'You are offline. Waiting for the network…') : formatDuration(Math.max(0, Math.floor((now - s.connectedAt) / 1000)));
@@ -70,7 +100,10 @@ export function CallScreen(props: {
 
       <div className="stage">
         {remoteVisible ? (
-          <Video stream={call.remoteVideo} className="remote" />
+          <div className={`remote-wrap${full ? ' full' : ''}${s.peer.screen ? ' is-screen' : ''}`} onClick={onTap}>
+            <Video stream={call.remoteVideo} className="remote" />
+            <span className="tap-hint" key={String(full)}>{full ? 'Double-tap to exit' : 'Double-tap for full screen'}</span>
+          </div>
         ) : (
           <div className="identity">
             <div className="avatar">{peer.slice(0, 1).toUpperCase()}</div>

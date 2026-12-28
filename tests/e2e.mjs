@@ -135,6 +135,20 @@ try {
   step('video flows in both directions');
   await shot(guest, '5-video');
 
+  const remote = guest.locator('.remote-wrap');
+  await remote.click();
+  assert.equal(await guest.locator('.remote-wrap.full').count(), 0, 'one tap does nothing');
+  await guest.waitForTimeout(500);
+  await remote.dblclick();
+  await guest.locator('.remote-wrap.full').waitFor();
+  const box = await remote.boundingBox();
+  assert.deepEqual([box.width, box.height], [390, 844]);
+  await shot(guest, '11-full');
+  await guest.waitForTimeout(500);
+  await remote.dblclick();
+  await guest.locator('.remote-wrap.full').waitFor({ state: 'detached' });
+  step('double-tap opens and closes full screen');
+
   await button(host, 'Quality').click();
   await button(host, '144p').click();
   await button(host, 'Done').click();
