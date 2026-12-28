@@ -381,6 +381,10 @@ export class CallSession {
     this.sendState();
   }
 
+  get micLabel() {
+    return this.mic?.label ?? '';
+  }
+
   /** Swaps the microphone, keeping mute state. On Android this also moves the call audio. */
   async useMicrophone(deviceId: string): Promise<void> {
     if (!this.active) return;
@@ -390,10 +394,14 @@ export class CallSession {
         audio: { ...(id ? { deviceId: { exact: id } } : {}), echoCancellation: true, noiseSuppression: true, autoGainControl: true },
       });
     const previous = this.mic?.getSettings().deviceId;
-    // Android only moves the audio route once the old input has been released.
+    // Android only moves the audio route once the old input has been fully released,
+    // so detach it from the call, stop it, and give the system a moment.
     if (this.mic) {
       this.mic.onended = null;
+      await this.sender('audio')?.replaceTrack(null);
       this.mic.stop();
+      await new Promise((r) => setTimeout(r, 500));
+      if (gen !== this.generation) return;
     }
     let failure: unknown;
     const stream = await open(deviceId).catch((e) => {

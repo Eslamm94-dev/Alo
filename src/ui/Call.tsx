@@ -150,11 +150,18 @@ export function CallScreen(props: {
       {panel === 'speaker' && (
         <Modal title="Sound output" onClose={() => setPanel('')}>
           {sound.routes.map((r) => (
-            <button key={r.id} className={`btn wide${sound.selected === r.id ? ' primary' : ''}`} aria-pressed={sound.selected === r.id} onClick={() => sound.choose(r)}>
+            <button key={r.id} className={`btn wide${sound.selected === r.id ? ' primary' : ''}`} aria-pressed={sound.selected === r.id} disabled={sound.busy} onClick={() => sound.choose(r)}>
               {r.label}
             </button>
           ))}
           {sound.error && <p className="error" role="alert">{sound.error}</p>}
+          {sound.listed.length > 0 && (
+            <details className="fine">
+              <summary>Audio details (for troubleshooting)</summary>
+              <p>Mic in use: {call.micLabel || 'none'}</p>
+              {sound.listed.map((line, i) => <p key={i}>{line}</p>)}
+            </details>
+          )}
           <p className="muted">
             {sound.routes.length
               ? 'Connect Bluetooth in your device settings first, then pick it here if it is listed.'

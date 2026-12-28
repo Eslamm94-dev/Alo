@@ -6,12 +6,15 @@ import { SoundRoute, soundRoutes } from '../lib/routes';
 export function useSound(call: CallSession, audio: RefObject<HTMLAudioElement | null>, inCall: boolean) {
   const [routes, setRoutes] = useState<SoundRoute[]>([]);
   const [selected, setSelected] = useState('');
+  const [listed, setListed] = useState<string[]>([]);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const relay = useRef<{ context: AudioContext; out: MediaStreamAudioDestinationNode; source?: MediaStreamAudioSourceNode } | null>(null);
   const trackIds = call.remoteAudio.getTracks().map((t) => t.id).join();
 
   const refresh = useCallback(async () => {
     const devices = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? [];
+    setListed(devices.filter((d) => d.kind !== 'videoinput' && d.label).map((d) => `${d.kind === 'audioinput' ? 'in' : 'out'}: ${d.label}`));
     setRoutes(soundRoutes(devices, { ios: isIOS, canSetOutput: features.audioOutput }));
   }, []);
 
@@ -48,10 +51,17 @@ export function useSound(call: CallSession, audio: RefObject<HTMLAudioElement | 
   }, [inCall, audio]);
 
   const choose = async (route: SoundRoute) => {
+    if (busy) return;
+    setBusy(true);
     setError('');
     try {
       if (route.via === 'mic') {
         await call.useMicrophone(route.deviceId);
+        // Restart playback so the sound is reopened on the new route.
+        const el = audio.current!;
+        el.srcObject = null;
+        el.srcObject = playable();
+        await el.play().catch(() => {});
       } else {
         const el = audio.current as any;
         if (isIOS && !relay.current) {
@@ -68,10 +78,11 @@ export function useSound(call: CallSession, audio: RefObject<HTMLAudioElement | 
     } catch {
       setError(`Could not switch to ${route.label}.`);
     }
+    setBusy(false);
     void refresh();
   };
 
-  return { routes, selected, error, choose, playable, trackIds, refresh };
+  return { listed, busy, routes, selected, error, choose, playable, trackIds, refresh };
 }
 
 export type Sound = ReturnType<typeof useSound>;
