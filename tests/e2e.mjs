@@ -83,6 +83,11 @@ try {
   const answer = await guest.getByTestId('code-out').inputValue();
   assert.match(answer, /^ALO1\.A\./);
   step('answer generated');
+  await guest.getByText('Connection details').click();
+  const report = await guest.getByLabel('Connection details').inputValue();
+  assert.match(report, /Their routes: host/);
+  assert.doesNotMatch(report, /\d+\.\d+\.\d+\.\d+(?![\d.]*[ )\/;])$/m);
+  step('connection report is available to the joiner');
   await shot(guest, '3-answer');
 
   // People need time to send codes back and forth.

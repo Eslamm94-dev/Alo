@@ -67,6 +67,21 @@ export async function copyText(text: string): Promise<boolean> {
   }
 }
 
+export function Report({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  if (!text) return null;
+  return (
+    <details className="fine">
+      <summary>Not connecting? Connection details</summary>
+      <textarea className="code" readOnly rows={8} value={text} aria-label="Connection details" />
+      <button className="btn small" onClick={async () => setCopied(await copyText(text))}>
+        {copied ? 'Copied' : 'Copy details'}
+      </button>
+      <p>This has no IP addresses or call codes.</p>
+    </details>
+  );
+}
+
 /** Outgoing code: copy, share and QR. Invite codes travel as a link that opens alo. */
 export function CodeOut({ code, kind }: { code: string; kind: 'invite' | 'answer' }) {
   const [copied, setCopied] = useState('');

@@ -34,13 +34,15 @@ export interface CallState {
   sharing: boolean;
   peer: { muted: boolean; video: boolean; screen: boolean };
   online: boolean;
+  /** Connection report for troubleshooting. Contains route types, never IP addresses. */
+  diag: string;
 }
 
 const initial = (): CallState => ({
   phase: 'idle', role: 'caller', code: '', peerName: '', error: '', notice: '', endReason: '',
   connectedAt: 0, endedAt: 0, candidateTypes: [], connectionState: 'new', iceState: 'new',
   hasMic: false, muted: false, videoOn: false, videoBusy: false, facing: 'user', cameraCount: 0,
-  sharing: false, peer: { muted: false, video: false, screen: false }, online: true,
+  sharing: false, peer: { muted: false, video: false, screen: false }, online: true, diag: '',
 });
 
 type Message =
@@ -66,7 +68,7 @@ export function effectiveQuality(s: Settings) {
 }
 
 export const GATHER_TIMEOUT = 8000;
-const CONNECT_TIMEOUT = 45_000;
+const CONNECT_TIMEOUT = 90_000;
 const RECONNECT_TIMEOUT = 30_000;
 
 export class CallSession {
@@ -85,6 +87,8 @@ export class CallSession {
   private timers: Record<string, ReturnType<typeof setTimeout>> = {};
   private queue: Promise<unknown> = Promise.resolve();
   private usedVideo = false;
+  private mine = '';
+  private theirs = '';
   private recorded = false;
   /** Increments on every teardown so late async work from an old call is discarded. */
   private generation = 0;
@@ -138,6 +142,7 @@ export class CallSession {
     const offer = decodeSignal(offerCode, 'offer'); // throws before any permission prompt
     const gen = this.begin('joiner');
     this.callId = offer.callId;
+    this.theirs = describeRoutes(offer.candidates);
     this.set({ peerName: offer.name });
     try {
       if (withMic && !(await this.acquireMic(gen))) return;
@@ -159,6 +164,7 @@ export class CallSession {
     if (answer.callId !== this.callId) {
       throw new SignalError('This answer belongs to a different call. Ask for an answer to your newest invite code.');
     }
+    this.theirs = describeRoutes(answer.candidates);
     this.set({ phase: 'connecting', peerName: answer.name, error: '' });
     try {
       await pc.setRemoteDescription({ type: 'answer', sdp: buildSdp(answer) });
@@ -174,6 +180,7 @@ export class CallSession {
     this.callId = randomId();
     this.usedVideo = false;
     this.recorded = false;
+    this.mine = this.theirs = '';
     this.state = { ...initial(), role, phase: 'preparing', online: navigator.onLine };
     this.set({});
     return this.generation;
@@ -230,6 +237,8 @@ export class CallSession {
     if (!info.candidates.length) {
       throw new SignalError('No network route was found. Check that you are online (Wi-Fi or mobile data), then try again.');
     }
+    this.mine = describeRoutes(info.candidates);
+    this.watch(pc);
     const code = encodeSignal({ ...info, kind, callId: this.callId, name: this.getName(), created: Date.now() });
     this.set({
       code,
@@ -239,6 +248,39 @@ export class CallSession {
   }
 
   // ───────────────────────── connection ─────────────────────────
+
+  /** Refreshes the connection report until the call connects. */
+  private watch(pc: RTCPeerConnection) {
+    const sample = async () => {
+      if (pc !== this.pc || this.state.connectedAt) return;
+      let sent = 0, answered = 0, received = 0, pairs = 0;
+      try {
+        (await pc.getStats()).forEach((r) => {
+          if (r.type !== 'candidate-pair') return;
+          pairs++;
+          sent += r.requestsSent ?? 0;
+          answered += r.responsesReceived ?? 0;
+          received += r.requestsReceived ?? 0;
+        });
+      } catch {
+        /* statistics are optional */
+      }
+      if (pc !== this.pc || this.state.connectedAt) return;
+      const stun = this.getSettings().stunEnabled ? 'on' : 'off';
+      this.set({
+        diag: [
+          `alo report (${this.state.role}), STUN ${stun}`,
+          navigator.userAgent,
+          `My routes: ${this.mine || 'none'}`,
+          `Their routes: ${this.theirs || 'not received yet'}`,
+          `ICE: ${pc.iceConnectionState}, connection: ${pc.connectionState}, channel: ${this.channel?.readyState ?? 'none'}`,
+          `Checks: pairs ${pairs}, sent ${sent}, answered ${answered}, received ${received}`,
+        ].join('\n'),
+      });
+      this.timer('watch', 2000, () => void sample());
+    };
+    void sample();
+  }
 
   private attachChannel(channel: RTCDataChannel) {
     this.channel = channel;
@@ -680,6 +722,16 @@ async function setEncoding(sender: RTCRtpSender, values: RTCRtpEncodingParameter
   } catch {
     /* not supported by this browser */
   }
+}
+
+export function describeRoutes(list: { type: string; address: string }[]): string {
+  const counts = new Map<string, number>();
+  for (const c of list) {
+    const form = c.address.endsWith('.local') ? 'hidden-local' : c.address.includes(':') ? 'IPv6' : 'IPv4';
+    const key = `${c.type}/${form}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts].map(([k, n]) => `${k} x${n}`).join(', ');
 }
 
 /** Waits for all candidates, since a manual code cannot be updated after it is sent. */

@@ -6,7 +6,7 @@ import { features, isIOS } from '../lib/features';
 import { useSound } from './useSound';
 import { cleanName } from '../lib/signaling';
 import { Icon } from './icons';
-import { appUrl, CodeIn, CodeOut, copyText, Header, Steps } from './common';
+import { appUrl, CodeIn, CodeOut, copyText, Header, Report, Steps } from './common';
 import { CallScreen, formatDuration } from './Call';
 import { NetworkFields, QualityFields } from './SettingsPanel';
 
@@ -189,6 +189,7 @@ export default function App() {
             <button className="btn primary wide" onClick={() => { leave(); if (state.role === 'caller') start(); else setPage('join'); }}>
               {state.role === 'caller' ? 'Start a new call' : 'Enter a new invite code'}
             </button>
+            {!state.connectedAt && <Report text={state.diag} />}
             {failed && <button className="btn wide" onClick={() => { leave(); setPage('settings'); }}>Open Settings</button>}
             <button className="btn ghost wide" onClick={leave}>Home</button>
           </div>
@@ -222,7 +223,12 @@ export default function App() {
               <button className="btn ghost wide" onClick={leave}>Cancel call</button>
             </>
           )}
-          {state.phase === 'connecting' && <Waiting text="Connecting directly to the other person…" onCancel={leave} />}
+          {state.phase === 'connecting' && (
+            <>
+              <Waiting text="Connecting directly to the other person…" onCancel={leave} />
+              <Report text={state.diag} />
+            </>
+          )}
         </main>
       );
     }
@@ -251,6 +257,7 @@ export default function App() {
                 {stunNote}
               </section>
               <Waiting text={`Waiting for ${state.peerName} to enter your answer…`} onCancel={leave} />
+              <Report text={state.diag} />
             </>
           )}
         </main>
