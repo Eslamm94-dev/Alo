@@ -31,6 +31,7 @@ const open = async (size, init) => {
       constructor(c) { super(c); window.__pcs.push(this); }
     };
   });
+  await page.addInitScript(() => localStorage.getItem('alo.settings.v2') ?? localStorage.setItem('alo.settings.v2', JSON.stringify({ stunEnabled: false })));
   await page.goto(url);
   return page;
 };
@@ -150,6 +151,8 @@ try {
   step('double-tap opens and closes full screen');
 
   await button(host, 'Quality').click();
+  await button(host, '480p').click();
+  await guest.waitForFunction(() => document.querySelector('video.remote').videoHeight > 180, null, { timeout: 20000 });
   await button(host, '144p').click();
   await button(host, 'Done').click();
   await guest.waitForFunction(() => document.querySelector('video.remote').videoHeight <= 180, null, { timeout: 20000 });

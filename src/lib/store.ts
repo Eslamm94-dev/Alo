@@ -22,12 +22,12 @@ export interface HistoryEntry {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  audio: 'high',
-  resolution: 480,
-  fps: 30,
-  screen: 'medium',
+  audio: 'low',
+  resolution: 144,
+  fps: 15,
+  screen: 'low',
   lowData: false,
-  stunEnabled: false,
+  stunEnabled: true,
   stunUrl: 'stun:stun.l.google.com:19302',
 };
 
@@ -48,8 +48,8 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export const loadSettings = (): Settings => ({ ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('alo.settings', {}) });
-export const saveSettings = (s: Settings) => write('alo.settings', s);
+export const loadSettings = (): Settings => ({ ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('alo.settings.v2', {}) });
+export const saveSettings = (s: Settings) => write('alo.settings.v2', s);
 
 export const loadHistory = (): HistoryEntry[] => {
   const h = read<unknown>('alo.history', []);

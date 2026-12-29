@@ -8,9 +8,8 @@ beforeEach(() => {
 });
 
 describe('local data', () => {
-  it('defaults to high audio with STUN off', () => {
-    expect(loadSettings().audio).toBe('high');
-    expect(loadSettings().stunEnabled).toBe(false);
+  it('defaults to the lowest quality with STUN on', () => {
+    expect(loadSettings()).toMatchObject({ audio: 'low', resolution: 144, fps: 15, screen: 'low', stunEnabled: true });
   });
   it('adds, orders and clears history', () => {
     const e = { id: 'a', name: 'n', date: 1, duration: 5, type: 'voice', status: 'completed' } as const;

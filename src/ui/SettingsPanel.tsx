@@ -51,9 +51,9 @@ export function NetworkFields({ settings: s, onChange }: { settings: Settings; o
       <label className="switch">
         <input type="checkbox" checked={s.stunEnabled} onChange={(e) => onChange({ stunEnabled: e.target.checked })} />
         <span>
-          <b>Use a STUN server (optional, external)</b>
+          <b>Use a STUN server (external)</b>
           <small>
-            Off by default. Without it, calls usually work only on the same network. STUN helps across different networks. The server you enter sees your IP address, never your audio or video. It is not a relay, so some networks will still fail.
+            On by default. It helps calls connect across different networks. Without it, calls usually work only on the same network. The server you enter sees your IP address, never your audio or video. It is not a relay, so some networks will still fail.
           </small>
         </span>
       </label>

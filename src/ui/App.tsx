@@ -159,7 +159,7 @@ export default function App() {
     <p className="fine">
       {state.candidateTypes.includes('srflx')
         ? 'This code can try to connect across networks. Strict firewalls can still block it.'
-        : 'This code is best for two devices on the same Wi-Fi. For different networks, enable optional STUN in Settings on both devices, then start again.'}
+        : 'This code is best for two devices on the same Wi-Fi. For different networks, turn on STUN in Settings on both devices, then start again.'}
     </p>
   );
 
@@ -296,6 +296,7 @@ export default function App() {
               <li>Settings and call history stay in this browser.</li>
               <li>Encryption protects data in transit. The app running in your browser can still access your microphone and camera, so only use a copy of alo you trust.</li>
               <li>The host of this website (GitHub Pages) can see that you loaded the page.</li>
+              <li>To set up calls, alo asks an external STUN server (Google’s by default) for your public address. It sees your IP address, not your audio or video. You can turn this off in Settings.</li>
             </ul>
             <h2>Connection codes</h2>
             <ul>

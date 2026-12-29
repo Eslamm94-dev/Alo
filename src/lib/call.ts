@@ -592,7 +592,7 @@ export class CallSession {
       'peer-left': `${this.state.peerName || 'The other person'} left the call.`,
       cancelled: 'Connection setup cancelled.',
       'no-route':
-        'A direct connection could not be made. Your networks or firewalls may block it. Try putting both devices on the same Wi-Fi, or turn on optional STUN in Settings on both devices, then start a new call with fresh codes.',
+        'A direct connection could not be made. Your networks or firewalls may block it. Try putting both devices on the same Wi-Fi, or check that STUN is on in Settings on both devices, then start a new call with fresh codes.',
       lost: 'The connection was lost and could not be restored. Start a new call and exchange fresh codes.',
     }[reason];
     const status: HistoryEntry['status'] =
