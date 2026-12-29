@@ -17,8 +17,8 @@ const browser = await chromium.launch({
 const shots = process.env.SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 const errors = [];
-const open = async (size, init) => {
-  const context = await browser.newContext({ viewport: size, permissions: ['camera', 'microphone', 'clipboard-read', 'clipboard-write'] });
+const open = async (size, init, userAgent) => {
+  const context = await browser.newContext({ userAgent, viewport: size, permissions: ['camera', 'microphone', 'clipboard-read', 'clipboard-write'] });
   const page = await context.newPage();
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -239,6 +239,27 @@ try {
   await noShare.close();
   await other.getByText(/left the call/).waitFor({ timeout: 40000 });
   step('closing the tab ends the other side');
+
+  // Simulated iPhone: the call moves to the receiver through the Web Audio relay.
+  const iphone = await open({ width: 390, height: 844 }, () => {
+    const md = navigator.mediaDevices;
+    const list = md.enumerateDevices.bind(md);
+    md.enumerateDevices = async () => [...(await list()).filter((d) => d.kind !== 'audiooutput'),
+      { kind: 'audiooutput', label: 'Receiver', deviceId: 'rcv' }];
+    window.__sinks = [];
+    HTMLMediaElement.prototype.setSinkId = async function (id) { window.__sinks.push(id); };
+  }, 'Mozilla/5.0 (iPhone; CPU iPhone OS 26_0 like Mac OS X) AppleWebKit/605.1.15 Version/26.0 Mobile Safari/604.1');
+  const friend = await open({ width: 390, height: 844 });
+  await iphone.getByRole('button', { name: /Start a call/ }).click();
+  await iphone.getByTestId('code-out').waitFor({ timeout: 15000 });
+  await friend.goto(`${url}#c=${await iphone.getByTestId('code-out').inputValue()}`);
+  await button(friend, 'Create my answer').click();
+  await friend.getByTestId('code-out').waitFor({ timeout: 15000 });
+  await iphone.getByTestId('code-in').fill(await friend.getByTestId('code-out').inputValue());
+  await button(iphone, 'Connect').click();
+  await iphone.waitForFunction(() => window.__sinks.includes('rcv'), null, { timeout: 20000 });
+  assert.equal(await button(iphone, 'Use phone earpiece').count(), 0);
+  step('simulated iPhone starts on the earpiece');
 
   // Offline app shell
   const off = await open({ width: 390, height: 844 });

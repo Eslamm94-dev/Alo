@@ -134,6 +134,7 @@ export default function App() {
 
   const start = (withMic = true) => {
     playAudio(); // unlock playback while we still have the tap
+    sound.prime();
     setAnswerIn('');
     setInputError('');
     setPage('start');
@@ -141,11 +142,13 @@ export default function App() {
   };
   const join = (withMic = true) => {
     playAudio();
+    sound.prime();
     setInputError('');
     call.joinCall(offerIn, withMic).catch((e) => setInputError(e.message));
   };
   const connect = () => {
     playAudio();
+    sound.prime();
     setInputError('');
     call.acceptAnswer(answerIn).catch((e) => setInputError(e.message));
   };

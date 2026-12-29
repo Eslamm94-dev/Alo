@@ -119,6 +119,12 @@ export function CallScreen(props: {
         </div>
       </div>
 
+      {sound.earpieceTap && (
+        <button className="btn primary" disabled={sound.busy} onClick={() => sound.choose(sound.earpieceTap!)}>
+          <Icon name="phone" size={18} /> Use phone earpiece
+        </button>
+      )}
+
       {s.notice && <p className="notice" role="status">{s.notice}</p>}
       {s.phase === 'reconnecting' && (
         <div className="notice">
