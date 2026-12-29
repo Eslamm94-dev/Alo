@@ -16,7 +16,7 @@ function Seg<T extends string | number>(props: { label: string; value: T; option
   );
 }
 
-const levels: [Level, string][] = [['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
+const levels: [Level, string][] = [['lowest', 'Lowest'], ['low', 'Low'], ['medium', 'Medium'], ['high', 'High']];
 
 export function QualityFields({ settings: s, onChange }: { settings: Settings; onChange: (p: Partial<Settings>) => void }) {
   return (
@@ -25,7 +25,7 @@ export function QualityFields({ settings: s, onChange }: { settings: Settings; o
         <input type="checkbox" checked={s.lowData} onChange={(e) => onChange({ lowData: e.target.checked })} />
         <span>
           <b>Low Data Mode</b>
-          <small>Low audio, 144p at 15 fps and light screen sharing for what you send. Your choices below return when you turn it off.</small>
+          <small>Lowest audio, 96p at 10 fps and lowest screen sharing for what you send. Your choices below return when you turn it off.</small>
         </span>
       </label>
       <Seg label="Audio" value={s.audio} disabled={s.lowData} options={levels} onChange={(audio) => onChange({ audio })} />
@@ -33,10 +33,10 @@ export function QualityFields({ settings: s, onChange }: { settings: Settings; o
         label="Video resolution"
         value={s.resolution}
         disabled={s.lowData}
-        options={([144, 240, 360, 480, 720] as Resolution[]).map((r) => [r, `${r}p`])}
+        options={([96, 144, 240, 360, 480, 720] as Resolution[]).map((r) => [r, `${r}p`])}
         onChange={(resolution) => onChange({ resolution })}
       />
-      <Seg label="Frame rate" value={s.fps} disabled={s.lowData} options={([15, 24, 30] as Fps[]).map((f) => [f, `${f} fps`])} onChange={(fps) => onChange({ fps })} />
+      <Seg label="Frame rate" value={s.fps} disabled={s.lowData} options={([10, 15, 24, 30] as Fps[]).map((f) => [f, `${f} fps`])} onChange={(fps) => onChange({ fps })} />
       {features.screenShare && <Seg label="Screen sharing" value={s.screen} disabled={s.lowData} options={levels} onChange={(screen) => onChange({ screen })} />}
       <p className="muted">
         These set what you send. Actual quality depends on your hardware, browser and network; the browser may still adapt on a weak connection.

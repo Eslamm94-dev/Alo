@@ -116,3 +116,4 @@ video.mirrored { transform: scaleX(-1); }
 .tap-hint { position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + env(safe-area-inset-bottom)); white-space: nowrap;
   font-size: .75rem; padding: 4px 12px; border-radius: 20px; background: rgba(10,12,18,.7); pointer-events: none; opacity: 0; animation: hint 3s ease; }
 @keyframes hint { 10%, 75% { opacity: 1; } }
+@media (max-width: 420px) { .seg button { font-size: .76rem; } }

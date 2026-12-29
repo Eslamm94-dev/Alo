@@ -31,7 +31,7 @@ const open = async (size, init) => {
       constructor(c) { super(c); window.__pcs.push(this); }
     };
   });
-  await page.addInitScript(() => localStorage.getItem('alo.settings.v2') ?? localStorage.setItem('alo.settings.v2', JSON.stringify({ stunEnabled: false })));
+  await page.addInitScript(() => localStorage.getItem('alo.settings.v3') ?? localStorage.setItem('alo.settings.v3', JSON.stringify({ stunEnabled: false })));
   await page.goto(url);
   return page;
 };
@@ -210,7 +210,18 @@ try {
   const noShare = await open({ width: 1200, height: 800 }, () => {
     MediaDevices.prototype.getDisplayMedia = undefined;
   });
-  const other = await open({ width: 1200, height: 800 });
+  const other = await open({ width: 1200, height: 800 }, () => {
+    const md = navigator.mediaDevices;
+    const list = md.enumerateDevices.bind(md);
+    const gum = md.getUserMedia.bind(md);
+    window.__asked = [];
+    md.enumerateDevices = async () => [...(await list()),
+      ...['Speakerphone', 'Headset earpiece'].map((label) => ({ kind: 'audioinput', label, deviceId: label }))];
+    md.getUserMedia = (c) => {
+      if (c.audio?.deviceId) { window.__asked.push(c.audio.deviceId.exact); delete c.audio.deviceId; }
+      return gum(c);
+    };
+  });
   await noShare.getByRole('button', { name: /Start a call/ }).click();
   await noShare.getByTestId('code-out').waitFor({ timeout: 15000 });
   await other.goto(`${url}#c=${await noShare.getByTestId('code-out').inputValue()}`);
@@ -221,6 +232,9 @@ try {
   await button(noShare, 'No sharing').waitFor({ timeout: 20000 });
   assert.ok(await button(noShare, 'No sharing').isDisabled());
   step('invitation link pre-fills join; unsupported sharing is disabled');
+  await other.waitForFunction(() => window.__asked.includes('Headset earpiece'), null, { timeout: 10000 });
+  assert.ok(await flowing(noShare, 'audio'), 'audio continues on the earpiece');
+  step('call starts on the earpiece where the phone allows it');
   await shot(noShare, '9-desktop');
   await noShare.close();
   await other.getByText(/left the call/).waitFor({ timeout: 40000 });

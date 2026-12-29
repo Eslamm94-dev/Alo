@@ -9,7 +9,7 @@ beforeEach(() => {
 
 describe('local data', () => {
   it('defaults to the lowest quality with STUN on', () => {
-    expect(loadSettings()).toMatchObject({ audio: 'low', resolution: 144, fps: 15, screen: 'low', stunEnabled: true });
+    expect(loadSettings()).toMatchObject({ audio: 'lowest', resolution: 96, fps: 10, screen: 'lowest', stunEnabled: true });
   });
   it('adds, orders and clears history', () => {
     const e = { id: 'a', name: 'n', date: 1, duration: 5, type: 'voice', status: 'completed' } as const;
@@ -21,7 +21,7 @@ describe('local data', () => {
   });
   it('Low Data Mode overrides without erasing choices', () => {
     const s = { ...DEFAULT_SETTINGS, resolution: 720 as const, lowData: true };
-    expect(effectiveQuality(s).resolution).toBe(144);
+    expect(effectiveQuality(s).resolution).toBe(96);
     expect(effectiveQuality({ ...s, lowData: false }).resolution).toBe(720);
   });
 });

@@ -1,6 +1,6 @@
-export type Level = 'low' | 'medium' | 'high';
-export type Resolution = 144 | 240 | 360 | 480 | 720;
-export type Fps = 15 | 24 | 30;
+export type Level = 'lowest' | 'low' | 'medium' | 'high';
+export type Resolution = 96 | 144 | 240 | 360 | 480 | 720;
+export type Fps = 10 | 15 | 24 | 30;
 
 export interface Settings {
   audio: Level;
@@ -22,10 +22,10 @@ export interface HistoryEntry {
 }
 
 export const DEFAULT_SETTINGS: Settings = {
-  audio: 'low',
-  resolution: 144,
-  fps: 15,
-  screen: 'low',
+  audio: 'lowest',
+  resolution: 96,
+  fps: 10,
+  screen: 'lowest',
   lowData: false,
   stunEnabled: true,
   stunUrl: 'stun:stun.l.google.com:19302',
@@ -48,8 +48,8 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export const loadSettings = (): Settings => ({ ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('alo.settings.v2', {}) });
-export const saveSettings = (s: Settings) => write('alo.settings.v2', s);
+export const loadSettings = (): Settings => ({ ...DEFAULT_SETTINGS, ...read<Partial<Settings>>('alo.settings.v3', {}) });
+export const saveSettings = (s: Settings) => write('alo.settings.v3', s);
 
 export const loadHistory = (): HistoryEntry[] => {
   const h = read<unknown>('alo.history', []);

@@ -15,7 +15,9 @@ export function useSound(call: CallSession, audio: RefObject<HTMLAudioElement | 
   const refresh = useCallback(async () => {
     const devices = (await navigator.mediaDevices?.enumerateDevices().catch(() => [])) ?? [];
     setListed(devices.filter((d) => d.kind !== 'videoinput' && d.label).map((d) => `${d.kind === 'audioinput' ? 'in' : 'out'}: ${d.label}`));
-    setRoutes(soundRoutes(devices, { ios: isIOS, canSetOutput: features.audioOutput }));
+    const next = soundRoutes(devices, { ios: isIOS, canSetOutput: features.audioOutput });
+    setRoutes(next);
+    return next;
   }, []);
 
   useEffect(() => {
@@ -81,6 +83,25 @@ export function useSound(call: CallSession, audio: RefObject<HTMLAudioElement | 
     setBusy(false);
     void refresh();
   };
+
+  // Start each call on the phone's earpiece, unless a headset is connected. Only Android's
+  // microphone-based routes can be switched reliably without a tap.
+  const autoDone = useRef(false);
+  const chooseRef = useRef(choose);
+  chooseRef.current = choose;
+  useEffect(() => {
+    if (!inCall) {
+      autoDone.current = false;
+      return;
+    }
+    if (!trackIds || autoDone.current) return; // wait until audio is negotiated
+    autoDone.current = true;
+    void refresh().then((list) => {
+      const earpiece = list.find((r) => r.via === 'mic' && r.label === 'Phone earpiece');
+      const headset = list.some((r) => /bluetooth|headset|usb/i.test(r.label));
+      if (earpiece && !headset) void chooseRef.current(earpiece);
+    });
+  }, [inCall, trackIds, refresh]);
 
   return { listed, busy, routes, selected, error, choose, playable, trackIds, refresh };
 }

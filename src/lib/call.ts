@@ -52,18 +52,19 @@ type Message =
   | { t: 'state'; muted: boolean; video: boolean; screen: boolean }
   | { t: 'bye' };
 
-const AUDIO_BITRATE: Record<Level, number> = { low: 16_000, medium: 32_000, high: 64_000 };
+const AUDIO_BITRATE: Record<Level, number> = { lowest: 8_000, low: 16_000, medium: 32_000, high: 64_000 };
 const SCREEN: Record<Level, { height: number; fps: number; bitrate: number }> = {
+  lowest: { height: 360, fps: 3, bitrate: 150_000 },
   low: { height: 480, fps: 5, bitrate: 300_000 },
   medium: { height: 720, fps: 15, bitrate: 1_200_000 },
   high: { height: 1080, fps: 30, bitrate: 3_000_000 },
 };
-const VIDEO_BITRATE: Record<number, number> = { 144: 120_000, 240: 250_000, 360: 500_000, 480: 900_000, 720: 1_800_000 };
+const VIDEO_BITRATE: Record<number, number> = { 96: 60_000, 144: 120_000, 240: 250_000, 360: 500_000, 480: 900_000, 720: 1_800_000 };
 
 /** Low Data Mode overrides the chosen values only while the user keeps it on. */
 export function effectiveQuality(s: Settings) {
   return s.lowData
-    ? { audio: 'low' as Level, resolution: 144, fps: 15, screen: 'low' as Level }
+    ? { audio: 'lowest' as Level, resolution: 96, fps: 10, screen: 'lowest' as Level }
     : { audio: s.audio, resolution: s.resolution as number, fps: s.fps as number, screen: s.screen };
 }
 

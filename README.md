@@ -49,7 +49,7 @@ CRC32 detects copy mistakes, not tampering. Exchange codes over a chat you trust
 
 - **STUN is on by default** (`stun.l.google.com`, editable or removable in *Settings → Connection*). This is an external dependency: the server sees your IP address, not your media. It lets calls connect across many different networks.
 - With STUN off, the app contacts no third party for calls, and they then usually work only on the same network.
-- Calls start at the **lowest quality** (low audio, 144p, 15 fps, low screen sharing). Raise it under *Quality*.
+- Calls start at the **lowest quality** (lowest audio, 96p, 10 fps, lowest screen sharing). On Android, calls also start on the earpiece when no headset is connected. Raise it under *Quality*.
 - Even with STUN, strict or symmetric NATs, many mobile carriers, VPNs and corporate firewalls can block calls. Only a TURN relay fixes that, and alo deliberately has none.
 - Browsers may hide local addresses as `.local` names, which some routers (guest Wi-Fi, client isolation) cannot resolve. Allowing the microphone usually helps.
 
